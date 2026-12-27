@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 
 import express from "express";
 import rateLimit from "express-rate-limit";
-import { waitForReady } from "@rmdes/indiekit-startup-gate";
 
 import { dashboardController } from "./lib/controllers/dashboard.js";
 import { donationsController } from "./lib/controllers/donations.js";
@@ -161,13 +160,11 @@ export default class DonationEndpoint {
 
     // Background Stripe Product sync — only starts after Mongo is connected.
     if (Indiekit.config.application.mongodbUrl && this.options.stripeSecretKey) {
-      this._stopGate = waitForReady(
-        async () => {
-          await createIndexes(Indiekit);
-          startStripeSync(Indiekit, this.options);
-        },
-        { label: "Donation" },
-      );
+      createIndexes(Indiekit)
+        .then(() => startStripeSync(Indiekit, this.options))
+        .catch((error) => {
+          console.error("[Donation] Stripe sync failed to start:", error.message);
+        });
     } else if (!this.options.stripeSecretKey) {
       console.warn(
         "[Donation] STRIPE_SECRET_KEY not set — admin UI will load but " +
@@ -177,7 +174,6 @@ export default class DonationEndpoint {
   }
 
   destroy() {
-    this._stopGate?.();
     stopStripeSync();
   }
 }
