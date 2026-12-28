@@ -149,6 +149,10 @@ export default class DonationEndpoint {
   init(Indiekit) {
     Indiekit.addEndpoint(this);
 
+    // Indiekit sets this at each request, but background work can start before
+    // the first one
+    Indiekit.config.application.collections = Indiekit.collections;
+
     Indiekit.addCollection("donations");
     Indiekit.addCollection("campaignsCache");
     Indiekit.addCollection("donationMeta");
